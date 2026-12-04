@@ -1,76 +1,68 @@
 #include <Arduino.h>
 
-// Joystick 1 (linke Joystick-Buchse)
-const int J1_VRX = PA4; // Links / Rechts
-const int J1_VRY = PA6; // Oben / Unten
-const int J1_SW  = PA7; // Taster
+// Joystick 1
+const int J1_VRX = PA4; // L/R
+const int J1_VRY = PA6; // U/D
+const int J1_SW = PA7;  // Btn
 
-// Joystick 2 (Port A0, A1 und Port B0)
-const int J2_VRX = PA0; // Links / Rechts
-const int J2_VRY = PA1; // Oben / Unten
-const int J2_SW  = PB0; // Taster
+// Joystick 2
+const int J2_VRX = PA0; // L/R
+const int J2_VRY = PA1; // U/D
+const int J2_SW = PB0;  // Btn
 
-int mitte1X = 512, mitte1Y = 512;
-int mitte2X = 512, mitte2Y = 512;
-const int DEADZONE = 250;
+int mitte1X, mitte1Y, mitte2X, mitte2Y = 512; //mitte
+const int MITTE = 250; // Alles im bereich 250 +- ist mitte
 
-int readStableAnalog(int pin) {
-  analogRead(pin);
-  delayMicroseconds(100);
-  return analogRead(pin);
-}
-
-String getRichtung(int xVal, int yVal, int mX, int mY) {
-  int diffX = xVal - mX;
-  int diffY = yVal - mY;
+String getRichtung(int xVal, int yVal, int mitteX, int mitteY) {
+  int diffX = xVal - mitteX;
+  int diffY = yVal - mitteY;
 
   if (abs(diffX) > abs(diffY)) {
-    if (diffX < -DEADZONE) return "LINKS";
-    if (diffX > DEADZONE)  return "RECHTS";
+    if (diffX < -MITTE) return "LINKS";
+    if (diffX > MITTE) return "RECHTS";
   } else {
-    if (diffY < -DEADZONE) return "OBEN";
-    if (diffY > DEADZONE)  return "UNTEN";
+    if (diffY < -MITTE) return "OBEN";
+    if (diffY > MITTE) return "UNTEN";
   }
   return "MITTE";
 }
 
-void setup() {
+void setup()
+{
   Serial.begin(115200);
   pinMode(J1_SW, INPUT_PULLUP);
   pinMode(J2_SW, INPUT_PULLUP);
   delay(500);
 
-  // Beide Joysticks beim Start kalibrieren (Sticks nicht berühren)
+  // Joystick kalibr do not touch
   long s1x = 0, s1y = 0, s2x = 0, s2y = 0;
-  for (int i = 0; i < 20; i++) {
-    s1x += readStableAnalog(J1_VRX);
-    s1y += readStableAnalog(J1_VRY);
-    s2x += readStableAnalog(J2_VRX);
-    s2y += readStableAnalog(J2_VRY);
+  for (int i = 0; i < 20; i++)
+  {
+    s1x += analogRead(J1_VRX);
+    s1y += analogRead(J1_VRY);
+    s2x += analogRead(J2_VRX);
+    s2y += analogRead(J2_VRY);
     delay(10);
   }
-  mitte1X = s1x / 20; mitte1Y = s1y / 20;
-  mitte2X = s2x / 20; mitte2Y = s2y / 20;
-
-  Serial.println("--- 2-Joystick Test gestartet ---");
-  Serial.print("J1 Mitte -> X: "); Serial.print(mitte1X); Serial.print(" Y: "); Serial.println(mitte1Y);
-  Serial.print("J2 Mitte -> X: "); Serial.print(mitte2X); Serial.print(" Y: "); Serial.println(mitte2Y);
+  mitte1X = s1x / 20;
+  mitte1Y = s1y / 20;
+  mitte2X = s2x / 20;
+  mitte2Y = s2y / 20;
 }
 
-void loop() {
-  int x1 = readStableAnalog(J1_VRX);
-  int y1 = readStableAnalog(J1_VRY);
-  int x2 = readStableAnalog(J2_VRX);
-  int y2 = readStableAnalog(J2_VRY);
+void loop()
+{
+  int x1 = analogRead(J1_VRX);
+  int y1 = analogRead(J1_VRY);
+  int x2 = analogRead(J2_VRX);
+  int y2 = analogRead(J2_VRY);
 
-  String r1 = getRichtung(x1, y1, mitte1X, mitte1Y);
-  String r2 = getRichtung(x2, y2, mitte2X, mitte2Y);
+  Serial.print("J1: ");
+  Serial.print(getRichtung(x1, y1, mitte1X, mitte1Y));
+  Serial.print((digitalRead(J1_SW) == LOW) ? " Btn" : "");
+  Serial.print("\tJ2: ");
+  Serial.print(getRichtung(x2, y2, mitte2X, mitte2Y));
+  Serial.println((digitalRead(J2_SW) == LOW) ? " Btn" : "");
 
-  String k1 = (digitalRead(J1_SW) == LOW) ? " [KLICK]" : "";
-  String k2 = (digitalRead(J2_SW) == LOW) ? " [KLICK]" : "";
-
-  Serial.print("J1: "); Serial.print(r1); Serial.print(k1);
-  Serial.print("\t| J2: "); Serial.print(r2); Serial.println(k2);
-
-  delay(150);
+  delay(150);// zeitinterval der nächsten messung
 }
